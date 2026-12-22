@@ -1,6 +1,7 @@
 export type SkillType = 'SHIELD' | 'AURA' | 'CAMO';
 export type WeaponType = 'AR' | 'SMG' | 'SNIPER' | 'SHOTGUN';
 export type SkinId = 'DEFAULT' | 'GOLD' | 'DRAGON' | 'NEON';
+export type GameMode = 'ROYALE' | 'SQUAD_4V4';
 
 export interface WeaponSpec {
   type: WeaponType;
@@ -39,6 +40,7 @@ export interface SupplyDrop {
 export interface Combatant {
   id: string;
   name: string;
+  team: 'BLUE' | 'RED' | 'SOLO';
   isPlayer: boolean;
   x: number;
   y: number;
@@ -70,6 +72,7 @@ export interface Combatant {
 export interface Bullet {
   id: string;
   ownerId: string;
+  team: 'BLUE' | 'RED' | 'SOLO';
   x: number;
   y: number;
   vx: number;
@@ -83,6 +86,7 @@ export interface Bullet {
 export interface Grenade {
   id: string;
   ownerId: string;
+  team: 'BLUE' | 'RED' | 'SOLO';
   x: number;
   y: number;
   vx: number;
@@ -110,6 +114,7 @@ export interface Obstacle {
 
 export interface HudSnapshot {
   phase: 'LOBBY' | 'AIRDROP' | 'PLAYING' | 'GAMEOVER';
+  mode: GameMode;
   hp: number;
   maxHp: number;
   armor: number;
@@ -121,6 +126,8 @@ export interface HudSnapshot {
   grenades: number;
   aliveCount: number;
   totalCount: number;
+  blueAlive: number;
+  redAlive: number;
   kills: number;
   rank: number;
   skill: SkillType;
