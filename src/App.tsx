@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BattleRoyaleEngine, SKIN_COLORS } from './game/engine';
-import { HudSnapshot, SkillType, SkinId } from './game/types';
+import { GameMode, HudSnapshot, SkillType, SkinId } from './game/types';
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<BattleRoyaleEngine>(new BattleRoyaleEngine());
   const [selectedSkill, setSelectedSkill] = useState<SkillType>('SHIELD');
+  const [selectedMode, setSelectedMode] = useState<GameMode>('ROYALE');
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showShop, setShowShop] = useState<boolean>(false);
   const [hud, setHud] = useState<HudSnapshot>(() =>
@@ -111,7 +112,7 @@ export default function App() {
   const startNewGame = () => {
     setShowHelp(false);
     setShowShop(false);
-    engineRef.current.startMatch(selectedSkill);
+    engineRef.current.startMatch(selectedSkill, selectedMode);
     setHud(engineRef.current.getHudSnapshot(performance.now()));
   };
 
@@ -142,18 +143,46 @@ export default function App() {
             alignItems: 'center',
             justifyContent: 'center',
             padding: 20,
-            gap: 16,
+            gap: 14,
           }}
         >
           <div style={{ fontSize: 13, color: '#38bdf8', fontWeight: 800, letterSpacing: 1.5 }}>
-            3D OFFLINE BATTLE ROYALE • COINS: {hud.coins}
+            3D HUMAN COMBAT EDITION • COINS: {hud.coins}
           </div>
-          <h1 style={{ fontSize: 32, fontWeight: 900, textAlign: 'center' }}>
-            APEX ROYALE 3D OFFLINE
+          <h1 style={{ fontSize: 30, fontWeight: 900, textAlign: 'center' }}>
+            APEX ROYALE 3D HUMAN BATTLE
           </h1>
-          <p style={{ color: '#94a3b8', fontSize: 14, textAlign: 'center', maxWidth: 480 }}>
-            Drive Jeeps and Buggies, loot Supply Airdrops, land Headshots, and unlock 3D Skins offline!
-          </p>
+
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => setSelectedMode('ROYALE')}
+              style={{
+                padding: '10px 18px',
+                borderRadius: 10,
+                cursor: 'pointer',
+                fontWeight: 800,
+                border: selectedMode === 'ROYALE' ? '2px solid #22c55e' : '1px solid #334155',
+                background: selectedMode === 'ROYALE' ? '#14532d' : '#0f172a',
+                color: '#f8fafc',
+              }}
+            >
+              25-PLAYER BATTLE ROYALE
+            </button>
+            <button
+              onClick={() => setSelectedMode('SQUAD_4V4')}
+              style={{
+                padding: '10px 18px',
+                borderRadius: 10,
+                cursor: 'pointer',
+                fontWeight: 800,
+                border: selectedMode === 'SQUAD_4V4' ? '2px solid #ef4444' : '1px solid #334155',
+                background: selectedMode === 'SQUAD_4V4' ? '#7f1d1d' : '#0f172a',
+                color: '#f8fafc',
+              }}
+            >
+              4v4 SQUAD CLASH ARENA
+            </button>
+          </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             {skillsList.map((item) => (
@@ -161,27 +190,27 @@ export default function App() {
                 key={item.id}
                 onClick={() => setSelectedSkill(item.id)}
                 style={{
-                  padding: '12px 16px',
+                  padding: '10px 14px',
                   borderRadius: 10,
                   cursor: 'pointer',
                   border: selectedSkill === item.id ? '2px solid #f59e0b' : '1px solid #334155',
                   background: selectedSkill === item.id ? '#1e293b' : '#0f172a',
                   color: '#f8fafc',
-                  minWidth: 140,
+                  minWidth: 135,
                 }}
               >
-                <div style={{ fontWeight: 800, fontSize: 15 }}>{item.title}</div>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>{item.desc}</div>
+                <div style={{ fontWeight: 800, fontSize: 14 }}>{item.title}</div>
+                <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>{item.desc}</div>
               </button>
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 }}>
             <button
               onClick={startNewGame}
               style={{
-                padding: '14px 32px',
-                fontSize: 17,
+                padding: '14px 30px',
+                fontSize: 16,
                 fontWeight: 900,
                 borderRadius: 12,
                 border: 'none',
@@ -190,7 +219,7 @@ export default function App() {
                 cursor: 'pointer',
               }}
             >
-              PLAY 3D MATCH
+              START HUMAN BATTLE
             </button>
             <button
               onClick={() => setShowShop(true)}
@@ -300,10 +329,20 @@ export default function App() {
               >
                 ? HELP
               </button>
-              <div style={{ background: 'rgba(15,23,42,0.85)', padding: '8px 14px', borderRadius: 8, textAlign: 'center' }}>
-                <div style={{ fontSize: 11, color: '#94a3b8' }}>ALIVE</div>
-                <div style={{ fontSize: 18, fontWeight: 900 }}>{hud.aliveCount}</div>
-              </div>
+              {hud.mode === 'SQUAD_4V4' ? (
+                <div style={{ background: 'rgba(15,23,42,0.85)', padding: '8px 14px', borderRadius: 8, textAlign: 'center' }}>
+                  <div style={{ fontSize: 11, color: '#94a3b8' }}>BLUE vs RED</div>
+                  <div style={{ fontSize: 18, fontWeight: 900 }}>
+                    <span style={{ color: '#38bdf8' }}>{hud.blueAlive}</span> -{' '}
+                    <span style={{ color: '#ef4444' }}>{hud.redAlive}</span>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ background: 'rgba(15,23,42,0.85)', padding: '8px 14px', borderRadius: 8, textAlign: 'center' }}>
+                  <div style={{ fontSize: 11, color: '#94a3b8' }}>ALIVE</div>
+                  <div style={{ fontSize: 18, fontWeight: 900 }}>{hud.aliveCount}</div>
+                </div>
+              )}
               <div style={{ background: 'rgba(15,23,42,0.85)', padding: '8px 14px', borderRadius: 8, textAlign: 'center' }}>
                 <div style={{ fontSize: 11, color: '#94a3b8' }}>KILLS</div>
                 <div style={{ fontSize: 18, fontWeight: 900, color: '#ef4444' }}>{hud.kills}</div>
@@ -533,8 +572,14 @@ export default function App() {
             gap: 14,
           }}
         >
-          <h2 style={{ fontSize: 34, fontWeight: 900, color: hud.rank === 1 ? '#f59e0b' : '#ef4444' }}>
-            {hud.rank === 1 ? 'BOOYAH! WINNER WINNER!' : `RANK #${hud.rank} / ${hud.totalCount}`}
+          <h2 style={{ fontSize: 34, fontWeight: 900, color: '#f59e0b' }}>
+            {hud.mode === 'SQUAD_4V4'
+              ? hud.blueAlive > 0
+                ? 'BLUE SQUAD VICTORY!'
+                : 'RED SQUAD WINS'
+              : hud.rank === 1
+              ? 'BOOYAH! WINNER WINNER!'
+              : `RANK #${hud.rank} / ${hud.totalCount}`}
           </h2>
           <div style={{ fontSize: 18, fontWeight: 700 }}>
             Kills: {hud.kills} • Total Offline Coins: {hud.coins}
@@ -605,7 +650,7 @@ export default function App() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ fontSize: 20, fontWeight: 900, color: '#38bdf8' }}>
-                3D SKIN SHOP (COINS: {hud.coins})
+                3D HUMAN OUTFIT SHOP (COINS: {hud.coins})
               </h2>
               <button
                 onClick={() => setShowShop(false)}
@@ -708,7 +753,7 @@ export default function App() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ fontSize: 20, fontWeight: 900, color: '#f59e0b' }}>
-                HOW TO PLAY (3D EDITION)
+                HOW TO PLAY (3D HUMAN EDITION)
               </h2>
               <button
                 onClick={() => setShowHelp(false)}
@@ -727,21 +772,16 @@ export default function App() {
             </div>
             <div style={{ fontSize: 13, lineHeight: 1.55, color: '#e2e8f0' }}>
               <p>
-                <strong>1. Drive Vehicles:</strong> Walk near a green Jeep or yellow Buggy on the roads and tap{' '}
-                <strong>DRIVE [F]</strong> to drive fast and run over bots.
+                <strong>1. Two Modes:</strong> Choose <strong>25-Player Battle Royale</strong> (parachute drop, loot, vehicles, shrinking zone) or <strong>4v4 Squad Clash Arena</strong> (instant 4 vs 4 human team gunfight).
               </p>
               <p style={{ marginTop: 8 }}>
-                <strong>2. Supply Airdrops:</strong> Red airdrop crates parachute into the safe zone—walk up to an unopened crate for an instant{' '}
-                <strong>AWM Sniper + Lv3 Armor</strong>.
+                <strong>2. Drive Vehicles:</strong> Walk near a green Jeep or yellow Buggy and tap <strong>DRIVE [F]</strong> to drive fast and run over enemies.
               </p>
               <p style={{ marginTop: 8 }}>
-                <strong>3. Headshots and Coins:</strong> Shots have a critical headshot chance with a metallic ping. Earn offline coins every match to unlock 3D skins in the{' '}
-                <strong>Skin Shop</strong>.
+                <strong>3. Supply Airdrops and Skins:</strong> Loot red airdrop crates for an instant <strong>AWM Sniper + Lv3 Armor</strong>, and spend earned offline coins in the <strong>Skin Shop</strong>.
               </p>
               <p style={{ marginTop: 8 }}>
-                <strong>4. Controls:</strong> Mobile uses Left Stick (Move/Drive) + Right Stick (Aim/Fire). PC uses{' '}
-                <strong>W A S D</strong>, Mouse Click, <strong>F</strong> (Drive), <strong>E</strong> (Skill),{' '}
-                <strong>H</strong> (Med), <strong>G</strong> (Frag), <strong>R</strong> (Reload).
+                <strong>4. Controls:</strong> Mobile uses Left Stick (Move/Drive) + Right Stick (Aim/Fire). PC uses <strong>W A S D</strong>, Mouse Click, <strong>F</strong> (Drive), <strong>E</strong> (Skill), <strong>H</strong> (Med), <strong>G</strong> (Frag), <strong>R</strong> (Reload).
               </p>
             </div>
           </div>
