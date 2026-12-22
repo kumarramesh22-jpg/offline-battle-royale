@@ -1,7 +1,8 @@
 export type SkillType = 'SHIELD' | 'AURA' | 'CAMO';
-export type WeaponType = 'AR' | 'SMG' | 'SNIPER' | 'SHOTGUN';
+export type WeaponType = 'AR' | 'SMG' | 'SNIPER' | 'SHOTGUN' | 'AK47' | 'LMG';
 export type SkinId = 'DEFAULT' | 'GOLD' | 'DRAGON' | 'NEON';
 export type GameMode = 'ROYALE' | 'SQUAD_4V4';
+export type MapId = 'ISLAND' | 'DESERT' | 'SNOW';
 
 export interface WeaponSpec {
   type: WeaponType;
@@ -42,6 +43,7 @@ export interface Combatant {
   name: string;
   team: 'BLUE' | 'RED' | 'SOLO';
   isPlayer: boolean;
+  isRemoteHuman?: boolean;
   x: number;
   y: number;
   vx: number;
@@ -51,6 +53,8 @@ export interface Combatant {
   maxHp: number;
   armor: number;
   maxArmor: number;
+  slots: [WeaponSpec, WeaponSpec];
+  activeSlot: 0 | 1;
   weapon: WeaponSpec;
   ammo: number;
   reloadingUntil: number;
@@ -115,10 +119,12 @@ export interface Obstacle {
 export interface HudSnapshot {
   phase: 'LOBBY' | 'AIRDROP' | 'PLAYING' | 'GAMEOVER';
   mode: GameMode;
+  mapId: MapId;
   hp: number;
   maxHp: number;
   armor: number;
   weaponName: string;
+  secondaryWeaponName: string;
   ammo: number;
   maxAmmo: number;
   reloading: boolean;
@@ -141,4 +147,7 @@ export interface HudSnapshot {
   bannerText: string;
   unlockedSkins: SkinId[];
   equippedSkin: SkinId;
+  roomCode: string;
+  mpStatus: string;
+  connectedFriends: number;
 }
