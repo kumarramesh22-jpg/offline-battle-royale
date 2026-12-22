@@ -1,5 +1,154 @@
+export type SkillType = 'SHIELD' | 'AURA' | 'CAMO';
+export type WeaponType = 'AR' | 'SMG' | 'SNIPER' | 'SHOTGUN' | 'AKM' | 'LMG' | 'RPG';
+export type SkinId = 'DEFAULT' | 'GOLD' | 'DRAGON' | 'NEON';
+export type GameMode = 'ROYALE' | 'SQUAD_4V4' | 'DUO_2P';
+export type MapId = 'ISLAND' | 'DESERT' | 'JUNGLE';
+
+export interface WeaponSpec {
+  type: WeaponType;
+  name: string;
+  damage: number;
+  fireRateMs: number;
+  bulletSpeed: number;
+  spread: number;
+  pellets: number;
+  magSize: number;
+  reloadMs: number;
+  range: number;
+  color: string;
+  explosive?: boolean;
+}
+
+export interface Vehicle {
+  id: string;
+  kind: 'JEEP' | 'BUGGY';
+  x: number;
+  y: number;
+  angle: number;
+  speed: number;
+  hp: number;
+  maxHp: number;
+  driverId: string | null;
+}
+
+export interface SupplyDrop {
+  id: string;
+  x: number;
+  y: number;
+  altitude: number;
+  opened: boolean;
+}
+
+export interface Combatant {
+  id: string;
+  name: string;
+  team: 'BLUE' | 'RED' | 'SOLO';
+  isPlayer: boolean;
+  playerIndex?: 1 | 2;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  hp: number;
+  maxHp: number;
+  armor: number;
+  maxArmor: number;
+  weapon: WeaponSpec;
+  ammo: number;
+  reloadingUntil: number;
+  lastShotAt: number;
+  medkits: number;
+  grenades: number;
+  skill: SkillType;
+  skillActiveUntil: number;
+  skillCooldownUntil: number;
+  kills: number;
+  alive: boolean;
+  color: string;
+  inVehicleId: string | null;
+  aiTargetId?: string;
+  aiMoveAngle?: number;
+  aiNextDecisionAt?: number;
+}
+
+export interface Bullet {
+  id: string;
+  ownerId: string;
+  team: 'BLUE' | 'RED' | 'SOLO';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  damage: number;
+  life: number;
+  color: string;
+  isHeadshot?: boolean;
+  explosive?: boolean;
+}
+
+export interface Grenade {
+  id: string;
+  ownerId: string;
+  team: 'BLUE' | 'RED' | 'SOLO';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  explodeAt: number;
+}
+
+export interface LootItem {
+  id: string;
+  x: number;
+  y: number;
+  kind: 'WEAPON' | 'MEDKIT' | 'ARMOR' | 'GRENADE';
+  weaponType?: WeaponType;
+  label: string;
+  color: string;
+}
+
+export interface Obstacle {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind: 'BUILDING' | 'CRATE' | 'TREE';
+}
+
+export interface HudSnapshot {
+  phase: 'LOBBY' | 'AIRDROP' | 'PLAYING' | 'GAMEOVER';
+  mode: GameMode;
+  mapId: MapId;
+  hp: number;
+  maxHp: number;
+  armor: number;
+  p2Hp: number;
+  weaponName: string;
+  ammo: number;
+  maxAmmo: number;
+  reloading: boolean;
+  medkits: number;
+  grenades: number;
+  aliveCount: number;
+  totalCount: number;
+  blueAlive: number;
+  redAlive: number;
+  kills: number;
+  rank: number;
+  skill: SkillType;
+  skillReadyIn: number;
+  skillActive: boolean;
+  zoneRadius: number;
+  killFeed: string[];
+  coins: number;
+  inVehicle: boolean;
+  nearVehicle: boolean;
+  bannerText: string;
+  unlockedSkins: SkinId[];
+  equippedSkin: SkinId;
+}
 import * as THREE from 'three';
-import Peer, { DataConnection } from 'peerjs';
 import {
   Bullet,
   Combatant,
@@ -27,36 +176,6 @@ interface MuzzleFlash {
   expiresAt: number;
 }
 
-export const MAP_THEMES: Record<
-  MapId,
-  { name: string; sky: number; beach: number; ground: number; road: number; treeLeaf: number }
-> = {
-  ISLAND: {
-    name: 'Erangel Island',
-    sky: 0x0284c7,
-    beach: 0xfde68a,
-    ground: 0x3f6212,
-    road: 0x57534e,
-    treeLeaf: 0x15803d,
-  },
-  DESERT: {
-    name: 'Miramar Desert',
-    sky: 0xd97706,
-    beach: 0xb45309,
-    ground: 0xd97706,
-    road: 0x44403c,
-    treeLeaf: 0x4d7c0f,
-  },
-  SNOW: {
-    name: 'Bermuda Snow',
-    sky: 0x38bdf8,
-    beach: 0x94a3b8,
-    ground: 0xe2e8f0,
-    road: 0x475569,
-    treeLeaf: 0x0f766e,
-  },
-};
-
 export const SKIN_COLORS: Record<SkinId, { name: string; price: number; hex: number; css: string }> = {
   DEFAULT: { name: 'Standard Olive', price: 0, hex: 0x2563eb, css: '#2563eb' },
   GOLD: { name: 'Royal Gold', price: 150, hex: 0xf59e0b, css: '#f59e0b' },
@@ -82,7 +201,7 @@ export const WEAPONS: Record<WeaponType, WeaponSpec> = {
     type: 'AR',
     name: 'M416 AR',
     damage: 21,
-    fireRateMs: 140,
+    fireRateMs: 145,
     bulletSpeed: 19,
     spread: 0.05,
     pellets: 1,
@@ -91,31 +210,18 @@ export const WEAPONS: Record<WeaponType, WeaponSpec> = {
     range: 56,
     color: '#fbbf24',
   },
-  AK47: {
-    type: 'AK47',
+  AKM: {
+    type: 'AKM',
     name: 'AKM Heavy',
-    damage: 29,
-    fireRateMs: 175,
-    bulletSpeed: 19,
-    spread: 0.08,
-    pellets: 1,
-    magSize: 30,
-    reloadMs: 1850,
-    range: 58,
-    color: '#f97316',
-  },
-  LMG: {
-    type: 'LMG',
-    name: 'M249 LMG',
-    damage: 20,
-    fireRateMs: 105,
+    damage: 31,
+    fireRateMs: 190,
     bulletSpeed: 18,
     spread: 0.09,
     pellets: 1,
-    magSize: 75,
-    reloadMs: 2600,
-    range: 60,
-    color: '#22c55e',
+    magSize: 30,
+    reloadMs: 1850,
+    range: 54,
+    color: '#f97316',
   },
   SHOTGUN: {
     type: 'SHOTGUN',
@@ -130,6 +236,19 @@ export const WEAPONS: Record<WeaponType, WeaponSpec> = {
     range: 22,
     color: '#fb7185',
   },
+  LMG: {
+    type: 'LMG',
+    name: 'M249 LMG',
+    damage: 19,
+    fireRateMs: 95,
+    bulletSpeed: 19,
+    spread: 0.08,
+    pellets: 1,
+    magSize: 100,
+    reloadMs: 2800,
+    range: 60,
+    color: '#22c55e',
+  },
   SNIPER: {
     type: 'SNIPER',
     name: 'AWM Sniper',
@@ -140,8 +259,22 @@ export const WEAPONS: Record<WeaponType, WeaponSpec> = {
     pellets: 1,
     magSize: 5,
     reloadMs: 2200,
-    range: 80,
+    range: 78,
     color: '#c084fc',
+  },
+  RPG: {
+    type: 'RPG',
+    name: 'RPG-7 Rocket',
+    damage: 115,
+    fireRateMs: 1400,
+    bulletSpeed: 14,
+    spread: 0.02,
+    pellets: 1,
+    magSize: 2,
+    reloadMs: 2400,
+    range: 65,
+    color: '#ef4444',
+    explosive: true,
   },
 };
 
@@ -177,6 +310,7 @@ export class BattleRoyaleEngine {
 
   moveInput = { x: 0, y: 0 };
   aimInput = { x: 0, y: 0, firing: false };
+  p2MoveInput = { x: 0, y: 0, firing: false };
   scopeZoom = false;
   bannerText = '';
   bannerUntil = 0;
@@ -184,13 +318,6 @@ export class BattleRoyaleEngine {
   coins = Number(localStorage.getItem('br_coins') || '0');
   unlockedSkins: SkinId[] = JSON.parse(localStorage.getItem('br_skins') || '["DEFAULT"]');
   equippedSkin: SkinId = (localStorage.getItem('br_equipped_skin') as SkinId) || 'DEFAULT';
-
-  // Zero-Server Peer-to-Peer Multiplayer
-  private peer: Peer | null = null;
-  private connections: Map<string, DataConnection> = new Map();
-  roomCode = '';
-  mpStatus = 'Offline Solo Ready';
-  private lastNetSyncAt = 0;
 
   private renderer: THREE.WebGLRenderer | null = null;
   private scene: THREE.Scene = new THREE.Scene();
@@ -227,146 +354,6 @@ export class BattleRoyaleEngine {
     this.rebuildStatic3DWorld();
   }
 
-  // Create a 4-letter Room Code for Friends to Join
-  hostRoom() {
-    if (this.peer) this.peer.destroy();
-    const code = Math.random().toString(36).substring(2, 6).toUpperCase();
-    this.roomCode = code;
-    this.mpStatus = 'Creating Room...';
-    const peer = new Peer(`apex-br-${code}`);
-    this.peer = peer;
-
-    peer.on('open', () => {
-      this.mpStatus = `Room ${code} Open! Share code with friends.`;
-    });
-
-    peer.on('connection', (conn) => {
-      this.setupConnection(conn);
-    });
-
-    peer.on('error', () => {
-      this.mpStatus = 'Offline Mode (No Internet for Room)';
-    });
-  }
-
-  joinRoom(codeInput: string) {
-    const clean = codeInput.trim().toUpperCase();
-    if (!clean) return;
-    if (this.peer) this.peer.destroy();
-    this.roomCode = clean;
-    this.mpStatus = `Joining ${clean}...`;
-
-    const peer = new Peer();
-    this.peer = peer;
-
-    peer.on('open', () => {
-      const conn = peer.connect(`apex-br-${clean}`);
-      this.setupConnection(conn);
-    });
-
-    peer.on('error', () => {
-      this.mpStatus = `Could not reach Room ${clean}`;
-    });
-  }
-
-  private setupConnection(conn: DataConnection) {
-    conn.on('open', () => {
-      this.connections.set(conn.peer, conn);
-      this.mpStatus = `Connected (${this.connections.size} Friend${this.connections.size > 1 ? 's' : ''})`;
-      sound.playPickup();
-      if (this.phase === 'PLAYING') {
-        conn.send({ type: 'START', mode: this.mode, mapId: this.mapId });
-      }
-    });
-
-    conn.on('data', (raw: unknown) => {
-      const msg = raw as Record<string, unknown>;
-      if (msg.type === 'START') {
-        this.startMatch(this.selectedSkill, msg.mode as GameMode, msg.mapId as MapId, true);
-      } else if (msg.type === 'STATE') {
-        this.handleRemotePlayerState(conn.peer, msg);
-      } else if (msg.type === 'SHOOT') {
-        this.handleRemoteShoot(conn.peer, msg);
-      }
-    });
-
-    conn.on('close', () => {
-      this.connections.delete(conn.peer);
-      this.combatants = this.combatants.filter((c) => c.id !== `remote_${conn.peer}`);
-      this.mpStatus = `Connected (${this.connections.size} Friend${this.connections.size === 1 ? '' : 's'})`;
-    });
-  }
-
-  private broadcast(payload: unknown) {
-    this.connections.forEach((conn) => {
-      if (conn.open) conn.send(payload);
-    });
-  }
-
-  private handleRemotePlayerState(peerId: string, msg: Record<string, unknown>) {
-    const remoteId = `remote_${peerId}`;
-    let friend = this.combatants.find((c) => c.id === remoteId);
-    if (!friend) {
-      friend = {
-        id: remoteId,
-        name: `Friend_${peerId.slice(-3).toUpperCase()}`,
-        team: this.mode === 'SQUAD_4V4' ? 'BLUE' : 'SOLO',
-        isPlayer: false,
-        isRemoteHuman: true,
-        x: Number(msg.x) || 1000,
-        y: Number(msg.y) || 1000,
-        vx: 0,
-        vy: 0,
-        angle: Number(msg.angle) || 0,
-        hp: Number(msg.hp) || 100,
-        maxHp: 100,
-        armor: Number(msg.armor) || 0,
-        maxArmor: 100,
-        slots: [WEAPONS.AR, WEAPONS.SMG],
-        activeSlot: 0,
-        weapon: WEAPONS.AR,
-        ammo: 30,
-        reloadingUntil: 0,
-        lastShotAt: 0,
-        medkits: 1,
-        grenades: 1,
-        skill: (msg.skill as SkillType) || 'SHIELD',
-        skillActiveUntil: 0,
-        skillCooldownUntil: 0,
-        kills: 0,
-        alive: Boolean(msg.alive ?? true),
-        color: '#06b6d4',
-        inVehicleId: null,
-      };
-      this.combatants.push(friend);
-      this.triggerBanner(`${friend.name} JOINED BATTLE!`, 2000);
-    }
-    friend.x = Number(msg.x);
-    friend.y = Number(msg.y);
-    friend.angle = Number(msg.angle);
-    friend.hp = Number(msg.hp);
-    friend.alive = Boolean(msg.alive);
-  }
-
-  private handleRemoteShoot(peerId: string, msg: Record<string, unknown>) {
-    const remoteId = `remote_${peerId}`;
-    const friend = this.combatants.find((c) => c.id === remoteId);
-    if (!friend || !friend.alive) return;
-    const ang = Number(msg.angle) || 0;
-    this.bullets.push({
-      id: `rb_${performance.now()}_${Math.random()}`,
-      ownerId: remoteId,
-      team: friend.team,
-      x: friend.x + Math.cos(ang) * 26,
-      y: friend.y + Math.sin(ang) * 26,
-      vx: Math.cos(ang) * 19,
-      vy: Math.sin(ang) * 19,
-      damage: 21,
-      life: 55,
-      color: '#06b6d4',
-    });
-  }
-
   private triggerBanner(text: string, durationMs = 2000) {
     this.bannerText = text;
     this.bannerUntil = performance.now() + durationMs;
@@ -390,24 +377,7 @@ export class BattleRoyaleEngine {
     }
   }
 
-  switchWeaponSlot(c: Combatant) {
-    if (!c.alive) return;
-    c.activeSlot = c.activeSlot === 0 ? 1 : 0;
-    c.weapon = c.slots[c.activeSlot];
-    c.ammo = c.weapon.magSize;
-    c.reloadingUntil = 0;
-    if (c.isPlayer) {
-      sound.playPickup();
-      this.triggerBanner(`EQUIPPED: ${c.weapon.name}`, 1000);
-    }
-  }
-
   private generateMap(mode: GameMode, mapId: MapId) {
-    this.mapId = mapId;
-    const theme = MAP_THEMES[mapId];
-    this.scene.background = new THREE.Color(theme.sky);
-    this.scene.fog = new THREE.FogExp2(theme.sky, 0.00034);
-
     this.obstacles = [];
     if (mode === 'SQUAD_4V4') {
       const arenaBlocks = [
@@ -425,41 +395,25 @@ export class BattleRoyaleEngine {
         this.obstacles.push({ x, y, w: 58, h: 46, kind: 'CRATE' });
       }
     } else {
-      const landmarks =
-        mapId === 'DESERT'
-          ? [
-              { x: 460, y: 460, w: 240, h: 150 },
-              { x: 1680, y: 480, w: 230, h: 160 },
-              { x: 1080, y: 1080, w: 220, h: 220 },
-              { x: 500, y: 1700, w: 230, h: 150 },
-              { x: 1680, y: 1680, w: 220, h: 160 },
-            ]
-          : mapId === 'SNOW'
-          ? [
-              { x: 600, y: 520, w: 190, h: 140 },
-              { x: 1580, y: 540, w: 210, h: 140 },
-              { x: 1120, y: 1120, w: 180, h: 180 },
-              { x: 620, y: 1640, w: 190, h: 140 },
-              { x: 1600, y: 1640, w: 190, h: 150 },
-            ]
-          : [
-              { x: 520, y: 520, w: 210, h: 140 },
-              { x: 1640, y: 520, w: 220, h: 150 },
-              { x: 1100, y: 1100, w: 190, h: 190 },
-              { x: 560, y: 1680, w: 210, h: 140 },
-              { x: 1660, y: 1660, w: 200, h: 160 },
-            ];
+      const landmarks = [
+        { x: 520, y: 520, w: 210, h: 140 },
+        { x: 1640, y: 520, w: 220, h: 150 },
+        { x: 1100, y: 1100, w: 190, h: 190 },
+        { x: 560, y: 1680, w: 210, h: 140 },
+        { x: 1660, y: 1660, w: 200, h: 160 },
+      ];
       landmarks.forEach((b) => this.obstacles.push({ ...b, kind: 'BUILDING' }));
 
-      for (let i = 0; i < 52; i++) {
+      const propCount = mapId === 'JUNGLE' ? 76 : 52;
+      for (let i = 0; i < propCount; i++) {
         const x = 180 + Math.random() * (MAP_SIZE - 360);
         const y = 180 + Math.random() * (MAP_SIZE - 360);
-        const isTree = i % 2 === 0;
+        const isTree = mapId === 'DESERT' ? i % 4 === 0 : mapId === 'JUNGLE' ? i % 3 !== 0 : i % 2 === 0;
         this.obstacles.push({
           x,
           y,
-          w: isTree ? 54 : 68,
-          h: isTree ? 54 : 50,
+          w: isTree ? 56 : 68,
+          h: isTree ? 56 : 50,
           kind: isTree ? 'TREE' : 'CRATE',
         });
       }
@@ -472,34 +426,42 @@ export class BattleRoyaleEngine {
       this.worldGroup.remove(this.worldGroup.children[0]);
     }
 
-    const theme = MAP_THEMES[this.mapId];
+    // Theme Palette by Selected Map
+    const seaHex = this.mapId === 'DESERT' ? 0xd97706 : this.mapId === 'JUNGLE' ? 0x065f46 : 0x0284c7;
+    const borderHex = this.mapId === 'DESERT' ? 0xfbbf24 : this.mapId === 'JUNGLE' ? 0x4d7c0f : 0xfde68a;
+    const groundHex = this.mapId === 'DESERT' ? 0xd4a373 : this.mapId === 'JUNGLE' ? 0x166534 : 0x3f6212;
+    const bldgHex = this.mapId === 'DESERT' ? 0xb45309 : this.mapId === 'JUNGLE' ? 0x44403c : 0x64748b;
+    const leafHex = this.mapId === 'DESERT' ? 0x65a30d : this.mapId === 'JUNGLE' ? 0x14532d : 0x15803d;
+
+    this.scene.background = new THREE.Color(seaHex);
+    this.scene.fog = new THREE.FogExp2(seaHex, 0.00034);
 
     const beach = new THREE.Mesh(
       new THREE.BoxGeometry(MAP_SIZE - 60, 12, MAP_SIZE - 60),
-      new THREE.MeshLambertMaterial({ color: theme.beach })
+      new THREE.MeshLambertMaterial({ color: borderHex })
     );
     beach.position.set(MAP_SIZE / 2, -6, MAP_SIZE / 2);
     this.worldGroup.add(beach);
 
-    const grass = new THREE.Mesh(
+    const ground = new THREE.Mesh(
       new THREE.BoxGeometry(MAP_SIZE - 180, 14, MAP_SIZE - 180),
-      new THREE.MeshLambertMaterial({ color: theme.ground })
+      new THREE.MeshLambertMaterial({ color: groundHex })
     );
-    grass.position.set(MAP_SIZE / 2, -4, MAP_SIZE / 2);
-    this.worldGroup.add(grass);
+    ground.position.set(MAP_SIZE / 2, -4, MAP_SIZE / 2);
+    this.worldGroup.add(ground);
 
-    const roadMat = new THREE.MeshLambertMaterial({ color: theme.road });
+    const roadMat = new THREE.MeshLambertMaterial({ color: 0x57534e });
     const roadH = new THREE.Mesh(new THREE.BoxGeometry(MAP_SIZE - 180, 15, 84), roadMat);
     roadH.position.set(MAP_SIZE / 2, -3.2, MAP_SIZE / 2);
     const roadV = new THREE.Mesh(new THREE.BoxGeometry(84, 15, MAP_SIZE - 180), roadMat);
     roadV.position.set(MAP_SIZE / 2, -3.2, MAP_SIZE / 2);
     this.worldGroup.add(roadH, roadV);
 
-    const bldgMat = new THREE.MeshLambertMaterial({ color: this.mapId === 'DESERT' ? 0x92400e : 0x64748b });
-    const roofMat = new THREE.MeshLambertMaterial({ color: this.mapId === 'SNOW' ? 0xf8fafc : 0x334155 });
-    const crateMat = new THREE.MeshLambertMaterial({ color: 0xb45309 });
+    const bldgMat = new THREE.MeshLambertMaterial({ color: bldgHex });
+    const roofMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const crateMat = new THREE.MeshLambertMaterial({ color: 0x92400e });
     const trunkMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
-    const leafMat = new THREE.MeshLambertMaterial({ color: theme.treeLeaf });
+    const leafMat = new THREE.MeshLambertMaterial({ color: leafHex });
 
     for (const obs of this.obstacles) {
       if (obs.kind === 'BUILDING') {
@@ -531,7 +493,7 @@ export class BattleRoyaleEngine {
     this.worldGroup.add(this.zoneRingMesh);
   }
 
-  startMatch(skill: SkillType, mode: GameMode = 'ROYALE', mapId: MapId = 'ISLAND', fromNetwork = false) {
+  startMatch(skill: SkillType, mode: GameMode = 'ROYALE', mapId: MapId = 'ISLAND') {
     this.selectedSkill = skill;
     this.mode = mode;
     this.mapId = mapId;
@@ -543,10 +505,6 @@ export class BattleRoyaleEngine {
     this.muzzleFlashes = [];
     this.killFeed = [];
     this.scopeZoom = false;
-
-    if (!fromNetwork && this.connections.size > 0) {
-      this.broadcast({ type: 'START', mode, mapId });
-    }
 
     const skills: SkillType[] = ['SHIELD', 'AURA', 'CAMO'];
 
@@ -561,6 +519,7 @@ export class BattleRoyaleEngine {
         name: 'YOU',
         team: 'BLUE',
         isPlayer: true,
+        playerIndex: 1,
         x: 820,
         y: MAP_SIZE / 2,
         vx: 0,
@@ -570,10 +529,8 @@ export class BattleRoyaleEngine {
         maxHp: 100,
         armor: 60,
         maxArmor: 100,
-        slots: [WEAPONS.AK47, WEAPONS.SNIPER],
-        activeSlot: 0,
-        weapon: WEAPONS.AK47,
-        ammo: WEAPONS.AK47.magSize,
+        weapon: WEAPONS.AKM,
+        ammo: WEAPONS.AKM.magSize,
         reloadingUntil: 0,
         lastShotAt: 0,
         medkits: 2,
@@ -601,8 +558,6 @@ export class BattleRoyaleEngine {
         maxHp: 100,
         armor: 50,
         maxArmor: 100,
-        slots: [WEAPONS.AR, WEAPONS.SMG],
-        activeSlot: 0,
         weapon: i === 0 ? WEAPONS.SNIPER : WEAPONS.AR,
         ammo: 30,
         reloadingUntil: 0,
@@ -634,9 +589,7 @@ export class BattleRoyaleEngine {
         maxHp: 100,
         armor: 50,
         maxArmor: 100,
-        slots: [WEAPONS.AK47, WEAPONS.SHOTGUN],
-        activeSlot: 0,
-        weapon: i === 1 ? WEAPONS.SHOTGUN : WEAPONS.AK47,
+        weapon: i === 1 ? WEAPONS.LMG : WEAPONS.AKM,
         ammo: 30,
         reloadingUntil: 0,
         lastShotAt: 0,
@@ -655,11 +608,11 @@ export class BattleRoyaleEngine {
 
       this.combatants = [player, ...allies, ...enemies];
       this.phase = 'PLAYING';
-      this.triggerBanner(`4V4 SQUAD CLASH (${MAP_THEMES[mapId].name.toUpperCase()})!`, 2500);
+      this.triggerBanner('4V4 HUMAN SQUAD CLASH — ELIMINATE RED TEAM!', 2500);
       return;
     }
 
-    // 25-Player Battle Royale Mode
+    // Battle Royale & 2-Player Local Duo Mode
     this.planeX = 140;
     this.planeY = 360 + Math.random() * (MAP_SIZE - 720);
     this.nextAirdropAt = performance.now() + 18000;
@@ -677,11 +630,13 @@ export class BattleRoyaleEngine {
       { id: 'v_4', kind: 'BUGGY', x: MAP_SIZE / 2 + 18, y: 1850, angle: -Math.PI / 2, speed: 0, hp: 160, maxHp: 160, driverId: null },
     ];
 
-    const player: Combatant = {
+    const teamTag = mode === 'DUO_2P' ? 'BLUE' : 'SOLO';
+    const player1: Combatant = {
       id: 'player',
-      name: 'YOU',
-      team: 'SOLO',
+      name: mode === 'DUO_2P' ? 'PLAYER 1' : 'YOU',
+      team: teamTag,
       isPlayer: true,
+      playerIndex: 1,
       x: this.planeX,
       y: this.planeY,
       vx: 0,
@@ -689,12 +644,10 @@ export class BattleRoyaleEngine {
       angle: 0,
       hp: 100,
       maxHp: 100,
-      armor: 30,
+      armor: 40,
       maxArmor: 100,
-      slots: [WEAPONS.SMG, WEAPONS.AR],
-      activeSlot: 0,
-      weapon: WEAPONS.SMG,
-      ammo: WEAPONS.SMG.magSize,
+      weapon: WEAPONS.AR,
+      ammo: WEAPONS.AR.magSize,
       reloadingUntil: 0,
       lastShotAt: 0,
       medkits: 2,
@@ -708,13 +661,47 @@ export class BattleRoyaleEngine {
       inVehicleId: null,
     };
 
+    const humanPlayers: Combatant[] = [player1];
+
+    if (mode === 'DUO_2P') {
+      humanPlayers.push({
+        id: 'player2',
+        name: 'PLAYER 2',
+        team: 'BLUE',
+        isPlayer: true,
+        playerIndex: 2,
+        x: this.planeX,
+        y: this.planeY + 45,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        hp: 100,
+        maxHp: 100,
+        armor: 40,
+        maxArmor: 100,
+        weapon: WEAPONS.AKM,
+        ammo: WEAPONS.AKM.magSize,
+        reloadingUntil: 0,
+        lastShotAt: 0,
+        medkits: 2,
+        grenades: 2,
+        skill: 'AURA',
+        skillActiveUntil: 0,
+        skillCooldownUntil: 0,
+        kills: 0,
+        alive: true,
+        color: '#22c55e',
+        inVehicleId: null,
+      });
+    }
+
+    const botWeapons: WeaponType[] = ['SMG', 'AR', 'AKM', 'SHOTGUN', 'LMG'];
     const bots: Combatant[] = Array.from({ length: TOTAL_BOTS }, (_, idx) => {
-      const startWeapons: WeaponType[] = ['SMG', 'AR', 'AK47', 'SHOTGUN'];
-      const w = WEAPONS[startWeapons[idx % startWeapons.length]];
+      const w = WEAPONS[botWeapons[idx % botWeapons.length]];
       return {
         id: `bot_${idx}`,
         name: BOT_NAMES[idx % BOT_NAMES.length],
-        team: 'SOLO',
+        team: mode === 'DUO_2P' ? 'RED' : 'SOLO',
         isPlayer: false,
         x: 240 + Math.random() * (MAP_SIZE - 480),
         y: 240 + Math.random() * (MAP_SIZE - 480),
@@ -725,8 +712,6 @@ export class BattleRoyaleEngine {
         maxHp: 100,
         armor: 20,
         maxArmor: 100,
-        slots: [w, WEAPONS.SMG],
-        activeSlot: 0,
         weapon: w,
         ammo: w.magSize,
         reloadingUntil: 0,
@@ -745,15 +730,15 @@ export class BattleRoyaleEngine {
       };
     });
 
-    this.combatants = [player, ...bots];
+    this.combatants = [...humanPlayers, ...bots];
 
-    const weaponTypes: WeaponType[] = ['AR', 'AK47', 'LMG', 'SNIPER', 'SHOTGUN', 'SMG'];
-    for (let i = 0; i < 78; i++) {
+    const lootWeapons: WeaponType[] = ['AR', 'AKM', 'LMG', 'SNIPER', 'SHOTGUN', 'RPG'];
+    for (let i = 0; i < 76; i++) {
       const x = 180 + Math.random() * (MAP_SIZE - 360);
       const y = 180 + Math.random() * (MAP_SIZE - 360);
       const roll = i % 4;
       if (roll === 0) {
-        const wt = weaponTypes[i % weaponTypes.length];
+        const wt = lootWeapons[i % lootWeapons.length];
         this.loot.push({
           id: `loot_${i}`,
           x,
@@ -777,18 +762,30 @@ export class BattleRoyaleEngine {
 
   dropFromPlane() {
     if (this.phase !== 'AIRDROP') return;
-    const player = this.getPlayer();
-    if (player) {
-      player.x = this.planeX;
-      player.y = this.planeY;
+    const p1 = this.getPlayer();
+    const p2 = this.getPlayer2();
+    if (p1) {
+      p1.x = this.planeX;
+      p1.y = this.planeY;
+    }
+    if (p2) {
+      p2.x = this.planeX + 35;
+      p2.y = this.planeY + 35;
     }
     this.parachuteUntil = performance.now() + 2200;
     this.phase = 'PLAYING';
     sound.playPickup();
+    if (this.mode === 'DUO_2P') {
+      this.triggerBanner('2-PLAYER CO-OP: P1 (WASD+CLICK) | P2 (ARROWS+ENTER)', 3200);
+    }
   }
 
   getPlayer(): Combatant | undefined {
-    return this.combatants.find((c) => c.isPlayer);
+    return this.combatants.find((c) => c.id === 'player');
+  }
+
+  getPlayer2(): Combatant | undefined {
+    return this.combatants.find((c) => c.id === 'player2');
   }
 
   toggleVehicle(c: Combatant) {
@@ -876,7 +873,7 @@ export class BattleRoyaleEngine {
     const muzzleY = c.y + Math.sin(c.angle) * 26;
     this.muzzleFlashes.push({ x: muzzleX, y: muzzleY, expiresAt: now + 65 });
 
-    const isHeadshot = Math.random() < 0.22;
+    const isHeadshot = !c.weapon.explosive && Math.random() < 0.22;
     const dmg = isHeadshot ? Math.round(c.weapon.damage * 1.75) : c.weapon.damage;
 
     for (let p = 0; p < c.weapon.pellets; p++) {
@@ -894,14 +891,12 @@ export class BattleRoyaleEngine {
         life: c.weapon.range,
         color: isHeadshot ? '#ef4444' : c.weapon.color,
         isHeadshot,
+        explosive: c.weapon.explosive,
       });
     }
 
     if (c.isPlayer) {
-      sound.playShot(c.weapon.type === 'SNIPER' ? 140 : 250);
-      if (this.connections.size > 0) {
-        this.broadcast({ type: 'SHOOT', angle: c.angle });
-      }
+      sound.playShot(c.weapon.explosive ? 95 : c.weapon.type === 'SNIPER' ? 140 : 250);
     }
 
     if (c.ammo === 0) {
@@ -934,7 +929,7 @@ export class BattleRoyaleEngine {
     const now = performance.now();
     if (target.skill === 'SHIELD' && target.skillActiveUntil > now) return;
 
-    if (isHeadshot && attackerId === 'player') {
+    if (isHeadshot && (attackerId === 'player' || attackerId === 'player2')) {
       sound.playHeadshot();
       this.triggerBanner(`HEADSHOT! -${amount}`, 900);
     }
@@ -966,15 +961,32 @@ export class BattleRoyaleEngine {
     }
   }
 
+  private detonateRocket(x: number, y: number, bullet: Bullet) {
+    sound.playExplosion();
+    for (const target of this.combatants) {
+      if (!target.alive || !this.isEnemy(bullet, target)) continue;
+      const dist = Math.hypot(x - target.x, y - target.y);
+      if (dist < 120) {
+        const dmg = Math.round(bullet.damage * (1 - dist / 120));
+        this.applyDamage(target, dmg, bullet.ownerId, false);
+      }
+    }
+  }
+
   update(now: number) {
     if (this.phase === 'LOBBY' || this.phase === 'GAMEOVER') return;
 
     if (this.phase === 'AIRDROP') {
       this.planeX += 5.5;
-      const player = this.getPlayer();
-      if (player) {
-        player.x = this.planeX;
-        player.y = this.planeY;
+      const p1 = this.getPlayer();
+      const p2 = this.getPlayer2();
+      if (p1) {
+        p1.x = this.planeX;
+        p1.y = this.planeY;
+      }
+      if (p2) {
+        p2.x = this.planeX + 30;
+        p2.y = this.planeY + 30;
       }
       if (this.planeX >= MAP_SIZE - 220) {
         this.dropFromPlane();
@@ -982,29 +994,12 @@ export class BattleRoyaleEngine {
       return;
     }
 
-    // Sync local player coordinates to connected friends at 20Hz
-    if (this.connections.size > 0 && now - this.lastNetSyncAt > 50) {
-      this.lastNetSyncAt = now;
-      const p = this.getPlayer();
-      if (p) {
-        this.broadcast({
-          type: 'STATE',
-          x: p.x,
-          y: p.y,
-          angle: p.angle,
-          hp: p.hp,
-          alive: p.alive,
-          skill: p.skill,
-        });
-      }
-    }
-
-    if (this.mode === 'ROYALE' && now >= this.nextAirdropAt && this.supplyDrops.length < 3) {
+    if (this.mode !== 'SQUAD_4V4' && now >= this.nextAirdropAt && this.supplyDrops.length < 3) {
       this.nextAirdropAt = now + 26000;
       const dropX = this.zoneCenter.x + (Math.random() - 0.5) * this.zoneRadius;
       const dropY = this.zoneCenter.y + (Math.random() - 0.5) * this.zoneRadius;
       this.supplyDrops.push({ id: `sd_${now}`, x: dropX, y: dropY, altitude: 260, opened: false });
-      this.triggerBanner('SUPPLY AIRDROP INCOMING!', 2400);
+      this.triggerBanner('SUPPLY AIRDROP INCOMING: RPG-7 & AWM!', 2400);
     }
 
     for (const sd of this.supplyDrops) {
@@ -1019,7 +1014,7 @@ export class BattleRoyaleEngine {
     if (applyZoneTick) this.lastZoneDamageAt = now;
 
     for (const c of this.combatants) {
-      if (!c.alive || c.isRemoteHuman) continue;
+      if (!c.alive) continue;
 
       if (c.reloadingUntil > 0 && now >= c.reloadingUntil) {
         c.ammo = c.weapon.magSize;
@@ -1030,7 +1025,7 @@ export class BattleRoyaleEngine {
       if (hasAura) c.hp = Math.min(c.maxHp, c.hp + 0.18);
       const speed = hasAura ? 4.4 : 3.5;
 
-      if (c.isPlayer) {
+      if (c.playerIndex === 1) {
         const len = Math.hypot(this.moveInput.x, this.moveInput.y);
         if (c.inVehicleId) {
           const veh = this.vehicles.find((v) => v.id === c.inVehicleId);
@@ -1087,6 +1082,25 @@ export class BattleRoyaleEngine {
             this.tryShoot(c, now);
           }
         }
+      } else if (c.playerIndex === 2) {
+        // Player 2 Controls (Arrow keys + Enter)
+        const len2 = Math.hypot(this.p2MoveInput.x, this.p2MoveInput.y);
+        if (len2 > 0.05) {
+          const nx = this.p2MoveInput.x / Math.max(1, len2);
+          const ny = this.p2MoveInput.y / Math.max(1, len2);
+          const pos = this.resolveObstacleCollision(c.x + nx * speed, c.y + ny * speed, 16);
+          c.vx = pos.x - c.x;
+          c.vy = pos.y - c.y;
+          c.x = pos.x;
+          c.y = pos.y;
+          c.angle = Math.atan2(ny, nx);
+        } else {
+          c.vx = 0;
+          c.vy = 0;
+        }
+        if (this.p2MoveInput.firing) {
+          this.tryShoot(c, now);
+        }
       } else {
         this.updateBot(c, now, speed);
       }
@@ -1101,14 +1115,13 @@ export class BattleRoyaleEngine {
       for (const sd of this.supplyDrops) {
         if (!sd.opened && sd.altitude === 0 && Math.hypot(c.x - sd.x, c.y - sd.y) < 36) {
           sd.opened = true;
-          c.slots[c.activeSlot] = WEAPONS.SNIPER;
-          c.weapon = WEAPONS.SNIPER;
+          c.weapon = Math.random() < 0.5 ? WEAPONS.RPG : WEAPONS.SNIPER;
           c.ammo = c.weapon.magSize;
           c.armor = c.maxArmor;
           c.medkits += 2;
           if (c.isPlayer) {
             sound.playPickup();
-            this.triggerBanner('SUPPLY CRATE LOOTED: AWM SNIPER + LV3 ARMOR!', 2200);
+            this.triggerBanner(`SUPPLY CRATE: ${c.weapon.name} + LV3 ARMOR!`, 2200);
           }
         }
       }
@@ -1118,12 +1131,9 @@ export class BattleRoyaleEngine {
           const item = this.loot[i];
           if (Math.hypot(c.x - item.x, c.y - item.y) < 30) {
             if (item.kind === 'WEAPON' && item.weaponType) {
-              const picked = WEAPONS[item.weaponType];
-              c.slots[c.activeSlot] = picked;
-              c.weapon = picked;
-              c.ammo = picked.magSize;
+              c.weapon = WEAPONS[item.weaponType];
+              c.ammo = c.weapon.magSize;
               c.reloadingUntil = 0;
-              if (c.isPlayer) this.triggerBanner(`PICKED UP ${picked.name}`, 1000);
             } else if (item.kind === 'MEDKIT') {
               c.medkits += 1;
             } else if (item.kind === 'ARMOR') {
@@ -1154,6 +1164,7 @@ export class BattleRoyaleEngine {
       }
 
       if (hitWall || b.life <= 0) {
+        if (b.explosive) this.detonateRocket(b.x, b.y, b);
         this.bullets.splice(i, 1);
         continue;
       }
@@ -1161,7 +1172,11 @@ export class BattleRoyaleEngine {
       for (const target of this.combatants) {
         if (!target.alive || !this.isEnemy(b, target)) continue;
         if (Math.hypot(b.x - target.x, b.y - target.y) < 18) {
-          this.applyDamage(target, b.damage, b.ownerId, Boolean(b.isHeadshot));
+          if (b.explosive) {
+            this.detonateRocket(b.x, b.y, b);
+          } else {
+            this.applyDamage(target, b.damage, b.ownerId, Boolean(b.isHeadshot));
+          }
           this.bullets.splice(i, 1);
           break;
         }
@@ -1190,22 +1205,33 @@ export class BattleRoyaleEngine {
 
     this.muzzleFlashes = this.muzzleFlashes.filter((m) => m.expiresAt > now);
 
-    const player = this.getPlayer();
+    const p1 = this.getPlayer();
+    const p2 = this.getPlayer2();
     if (this.mode === 'SQUAD_4V4') {
       const blueAlive = this.combatants.filter((c) => c.alive && c.team === 'BLUE').length;
       const redAlive = this.combatants.filter((c) => c.alive && c.team === 'RED').length;
       if (blueAlive === 0 || redAlive === 0) {
         this.phase = 'GAMEOVER';
         const won = blueAlive > 0;
-        const earned = (player?.kills || 0) * 35 + (won ? 100 : 25);
+        const earned = (p1?.kills || 0) * 35 + (won ? 100 : 25);
+        this.coins += earned;
+        localStorage.setItem('br_coins', String(this.coins));
+      }
+    } else if (this.mode === 'DUO_2P') {
+      const humansAlive = Boolean(p1?.alive || p2?.alive);
+      const botsAlive = this.combatants.filter((c) => c.alive && !c.isPlayer).length;
+      if (!humansAlive || botsAlive === 0) {
+        this.phase = 'GAMEOVER';
+        const totalKills = (p1?.kills || 0) + (p2?.kills || 0);
+        const earned = totalKills * 35 + (humansAlive ? 150 : 30);
         this.coins += earned;
         localStorage.setItem('br_coins', String(this.coins));
       }
     } else {
       const aliveList = this.combatants.filter((c) => c.alive);
-      if (!player?.alive || aliveList.length <= 1) {
+      if (!p1?.alive || aliveList.length <= 1) {
         this.phase = 'GAMEOVER';
-        const earned = (player?.kills || 0) * 35 + (player?.alive ? 120 : 25);
+        const earned = (p1?.kills || 0) * 35 + (p1?.alive ? 120 : 25);
         this.coins += earned;
         localStorage.setItem('br_coins', String(this.coins));
       }
@@ -1239,4 +1265,298 @@ export class BattleRoyaleEngine {
     } else if (now > (bot.aiNextDecisionAt || 0)) {
       bot.aiMoveAngle = Math.random() * Math.PI * 2;
       bot.aiNextDecisionAt = now + 1500 + Math.random() * 2000;
-      bot.
+      bot.angle = bot.aiMoveAngle;
+    }
+
+    const moveAngle = bot.aiMoveAngle || 0;
+    const pos = this.resolveObstacleCollision(
+      bot.x + Math.cos(moveAngle) * (speed * 0.82),
+      bot.y + Math.sin(moveAngle) * (speed * 0.82),
+      16
+    );
+    bot.vx = pos.x - bot.x;
+    bot.vy = pos.y - bot.y;
+    bot.x = pos.x;
+    bot.y = pos.y;
+  }
+
+  private buildArticulatedHumanMesh(c: Combatant, now: number): THREE.Group {
+    const human = new THREE.Group();
+    human.position.set(c.x, 0, c.y);
+    human.rotation.y = -c.angle;
+
+    const isMoving = Math.hypot(c.vx, c.vy) > 0.25;
+    const stride = isMoving ? Math.sin(now / 85) * 0.55 : 0;
+
+    const shirtColor =
+      c.playerIndex === 1
+        ? SKIN_COLORS[this.equippedSkin].hex
+        : c.playerIndex === 2
+        ? 0x22c55e
+        : c.team === 'BLUE'
+        ? 0x2563eb
+        : 0xdc2626;
+
+    const skinMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
+    const shirtMat = new THREE.MeshLambertMaterial({ color: shirtColor });
+    const vestMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+    const pantsMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const helmetMat = new THREE.MeshLambertMaterial({ color: c.team === 'BLUE' || c.isPlayer ? 0x1d4ed8 : 0x7f1d1d });
+
+    const legGeo = new THREE.BoxGeometry(5.5, 14, 6);
+    const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+    leftLeg.position.set(0, 7, -4.5);
+    leftLeg.rotation.z = stride;
+
+    const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+    rightLeg.position.set(0, 7, 4.5);
+    rightLeg.rotation.z = -stride;
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(10, 16, 15), shirtMat);
+    torso.position.set(0, 21, 0);
+
+    const vest = new THREE.Mesh(new THREE.BoxGeometry(11.5, 12, 16), vestMat);
+    vest.position.set(0.5, 22, 0);
+
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(6, 13, 12), vestMat);
+    pack.position.set(-7.5, 22, 0);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(6.2, 12, 12), skinMat);
+    head.position.set(0, 34.5, 0);
+
+    const helmet = new THREE.Mesh(
+      new THREE.SphereGeometry(6.8, 12, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      helmetMat
+    );
+    helmet.position.set(0, 35, 0);
+
+    const visor = new THREE.Mesh(
+      new THREE.BoxGeometry(3, 2.5, 9),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    visor.position.set(5.5, 34.2, 0);
+
+    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(13, 4.5, 4.5), skinMat);
+    leftArm.position.set(7, 24, -8);
+    leftArm.rotation.y = -0.25;
+
+    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(13, 4.5, 4.5), skinMat);
+    rightArm.position.set(7, 24, 8);
+    rightArm.rotation.y = 0.25;
+
+    const rifle = new THREE.Mesh(
+      new THREE.BoxGeometry(c.weapon.explosive ? 30 : 24, c.weapon.explosive ? 6 : 4, 4),
+      new THREE.MeshLambertMaterial({ color: c.weapon.explosive ? 0x15803d : 0x0f172a })
+    );
+    rifle.position.set(14, 24, 3);
+
+    human.add(leftLeg, rightLeg, torso, vest, pack, head, helmet, visor, leftArm, rightArm, rifle);
+    return human;
+  }
+
+  render3D(width: number, height: number, now: number) {
+    if (!this.renderer) return;
+    if (this.renderer.domElement.width !== width || this.renderer.domElement.height !== height) {
+      this.renderer.setSize(width, height);
+    }
+
+    const p1 = this.getPlayer();
+    const p2 = this.getPlayer2();
+    const focus = p1?.alive ? p1 : p2 || p1;
+    if (!focus) return;
+
+    while (this.dynamicGroup.children.length > 0) {
+      this.dynamicGroup.remove(this.dynamicGroup.children[0]);
+    }
+
+    if (this.zoneRingMesh) {
+      this.zoneRingMesh.position.set(this.zoneCenter.x, 6, this.zoneCenter.y);
+      this.zoneRingMesh.scale.set(this.zoneRadius, 1, this.zoneRadius);
+    }
+
+    for (const v of this.vehicles) {
+      const carGroup = new THREE.Group();
+      carGroup.position.set(v.x, 12, v.y);
+      carGroup.rotation.y = -v.angle;
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(46, 16, 26),
+        new THREE.MeshLambertMaterial({ color: v.kind === 'JEEP' ? 0x15803d : 0xf59e0b })
+      );
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(22, 12, 22),
+        new THREE.MeshLambertMaterial({ color: 0x1e293b })
+      );
+      cabin.position.set(-4, 12, 0);
+      carGroup.add(body, cabin);
+      this.dynamicGroup.add(carGroup);
+    }
+
+    for (const sd of this.supplyDrops) {
+      if (sd.opened) continue;
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(30, 30, 30),
+        new THREE.MeshLambertMaterial({ color: 0xef4444 })
+      );
+      box.position.set(sd.x, 15 + sd.altitude, sd.y);
+      this.dynamicGroup.add(box);
+    }
+
+    for (const item of this.loot) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(14, 14, 14),
+        new THREE.MeshLambertMaterial({ color: item.color })
+      );
+      mesh.position.set(item.x, 10 + Math.sin(now / 200) * 3, item.y);
+      mesh.rotation.y = now / 400;
+      this.dynamicGroup.add(mesh);
+    }
+
+    if (this.phase === 'PLAYING') {
+      for (const c of this.combatants) {
+        if (!c.alive || c.inVehicleId) continue;
+        const isCamo = c.skill === 'CAMO' && c.skillActiveUntil > now;
+        const isShield = c.skill === 'SHIELD' && c.skillActiveUntil > now;
+        const isAura = c.skill === 'AURA' && c.skillActiveUntil > now;
+
+        if (isCamo) {
+          const bush = new THREE.Mesh(
+            new THREE.SphereGeometry(20, 10, 10),
+            new THREE.MeshLambertMaterial({ color: 0x166534 })
+          );
+          bush.position.set(c.x, 16, c.y);
+          this.dynamicGroup.add(bush);
+        } else {
+          const humanMesh = this.buildArticulatedHumanMesh(c, now);
+          this.dynamicGroup.add(humanMesh);
+        }
+
+        if (isShield) {
+          const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(28, 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true })
+          );
+          dome.position.set(c.x, 20, c.y);
+          this.dynamicGroup.add(dome);
+        }
+
+        if (isAura) {
+          const auraRing = new THREE.Mesh(
+            new THREE.RingGeometry(45, 52, 24),
+            new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+          );
+          auraRing.rotation.x = -Math.PI / 2;
+          auraRing.position.set(c.x, 4, c.y);
+          this.dynamicGroup.add(auraRing);
+        }
+      }
+    }
+
+    for (const mf of this.muzzleFlashes) {
+      const flash = new THREE.Mesh(
+        new THREE.SphereGeometry(9, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      flash.position.set(mf.x, 24, mf.y);
+      this.dynamicGroup.add(flash);
+    }
+
+    for (const b of this.bullets) {
+      const bMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(b.explosive ? 7 : 4, 6, 6),
+        new THREE.Mesh
+        new THREE.MeshBasicMaterial({ color: b.color })
+      );
+      bMesh.position.set(b.x, 24, b.y);
+      this.dynamicGroup.add(bMesh);
+    }
+
+    for (const g of this.grenades) {
+      const gMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(6, 8, 8),
+        new THREE.MeshLambertMaterial({ color: 0xf97316 })
+      );
+      gMesh.position.set(g.x, 12, g.y);
+      this.dynamicGroup.add(gMesh);
+    }
+
+    if (this.phase === 'AIRDROP') {
+      const plane = new THREE.Group();
+      plane.position.set(this.planeX, 180, this.planeY);
+      const fuse = new THREE.Mesh(
+        new THREE.BoxGeometry(90, 20, 22),
+        new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })
+      );
+      const wing = new THREE.Mesh(
+        new THREE.BoxGeometry(24, 4, 120),
+        new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
+      );
+      plane.add(fuse, wing);
+      this.dynamicGroup.add(plane);
+    }
+
+    let targetX = focus.x;
+    let targetY = focus.y;
+    let extraZoom = 0;
+    if (p1?.alive && p2?.alive) {
+      targetX = (p1.x + p2.x) / 2;
+      targetY = (p1.y + p2.y) / 2;
+      extraZoom = Math.min(260, Math.hypot(p1.x - p2.x, p1.y - p2.y) * 0.55);
+    }
+
+    const camHeight = (this.scopeZoom ? 340 : 205) + extraZoom;
+    const camBack = (this.scopeZoom ? 250 : 170) + extraZoom * 0.7;
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.camera.position.set(targetX, camHeight, targetY + camBack);
+    this.camera.lookAt(targetX, 22, targetY);
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  getHudSnapshot(now: number): HudSnapshot {
+    const p1 = this.getPlayer();
+    const p2 = this.getPlayer2();
+    const aliveCount = this.combatants.filter((c) => c.alive).length;
+    const blueAlive = this.combatants.filter((c) => c.alive && c.team === 'BLUE').length;
+    const redAlive = this.combatants.filter((c) => c.alive && c.team === 'RED').length;
+    const nearVehicle = Boolean(
+      p1 &&
+        !p1.inVehicleId &&
+        this.vehicles.some((v) => !v.driverId && v.hp > 0 && Math.hypot(v.x - p1.x, v.y - p1.y) < 58)
+    );
+
+    return {
+      phase: this.phase,
+      mode: this.mode,
+      mapId: this.mapId,
+      hp: Math.ceil(p1?.hp || 0),
+      maxHp: p1?.maxHp || 100,
+      armor: Math.ceil(p1?.armor || 0),
+      p2Hp: Math.ceil(p2?.hp || 0),
+      weaponName: p1?.weapon.name || 'M416 AR',
+      ammo: p1?.ammo || 0,
+      maxAmmo: p1?.weapon.magSize || 30,
+      reloading: (p1?.reloadingUntil || 0) > now,
+      medkits: p1?.medkits || 0,
+      grenades: p1?.grenades || 0,
+      aliveCount,
+      totalCount: this.combatants.length,
+      blueAlive,
+      redAlive,
+      kills: (p1?.kills || 0) + (p2?.kills || 0),
+      rank: p1?.alive || p2?.alive ? 1 : aliveCount + 1,
+      skill: p1?.skill || this.selectedSkill,
+      skillReadyIn: Math.max(0, Math.ceil(((p1?.skillCooldownUntil || 0) - now) / 1000)),
+      skillActive: (p1?.skillActiveUntil || 0) > now,
+      zoneRadius: Math.round(this.zoneRadius),
+      killFeed: [...this.killFeed],
+      coins: this.coins,
+      inVehicle: Boolean(p1?.inVehicleId),
+      nearVehicle,
+      bannerText: now < this.bannerUntil ? this.bannerText : '',
+      unlockedSkins: [...this.unlockedSkins],
+      equippedSkin: this.equippedSkin,
+    };
+  }
+}
