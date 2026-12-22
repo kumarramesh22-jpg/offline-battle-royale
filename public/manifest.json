@@ -1,0 +1,16 @@
+{
+  "name": "Battle Royale Offline",
+  "short_name": "BR Offline",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#111827",
+  "theme_color": "#111827",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231f2937'/><circle cx='50' cy='50' r='30' fill='none' stroke='%23f59e0b' stroke-width='8'/><circle cx='50' cy='50' r='8' fill='%23ef4444'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
