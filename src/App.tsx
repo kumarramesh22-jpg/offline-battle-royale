@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BattleRoyaleEngine, SKIN_COLORS } from './game/engine';
-import { GameMode, HudSnapshot, SkillType, SkinId } from './game/types';
+import { GameMode, HudSnapshot, MapId, SkillType, SkinId } from './game/types';
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<BattleRoyaleEngine>(new BattleRoyaleEngine());
   const [selectedSkill, setSelectedSkill] = useState<SkillType>('SHIELD');
   const [selectedMode, setSelectedMode] = useState<GameMode>('ROYALE');
+  const [selectedMap, setSelectedMap] = useState<MapId>('ISLAND');
   const [showHelp, setShowHelp] = useState<boolean>(false);
   const [showShop, setShowShop] = useState<boolean>(false);
   const [hud, setHud] = useState<HudSnapshot>(() =>
@@ -17,25 +18,28 @@ export default function App() {
     const keys = new Set<string>();
     const updateKeys = () => {
       const e = engineRef.current;
-      e.moveInput.x =
-        (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) -
-        (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-      e.moveInput.y =
-        (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) -
-        (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
+      // Player 1: WASD
+      e.moveInput.x = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+      e.moveInput.y = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0);
+      // Player 2: Arrow Keys + Enter to Shoot
+      e.p2MoveInput.x = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
+      e.p2MoveInput.y = (keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0);
+      e.p2MoveInput.firing = keys.has('Enter');
     };
     const onDown = (ev: KeyboardEvent) => {
       keys.add(ev.code);
       updateKeys();
       const e = engineRef.current;
-      const p = e.getPlayer();
-      if (!p) return;
+      const p1 = e.getPlayer();
+      const p2 = e.getPlayer2();
+      if (!p1) return;
       if (ev.code === 'Space' && e.phase === 'AIRDROP') e.dropFromPlane();
-      if (ev.code === 'KeyF') e.toggleVehicle(p);
-      if (ev.code === 'KeyR') e.reloadWeapon(p, performance.now());
-      if (ev.code === 'KeyE') e.activateSkill(p, performance.now());
-      if (ev.code === 'KeyH') e.useMedkit(p);
-      if (ev.code === 'KeyG') e.throwGrenade(p, performance.now());
+      if (ev.code === 'KeyF') e.toggleVehicle(p1);
+      if (ev.code === 'KeyR') e.reloadWeapon(p1, performance.now());
+      if (ev.code === 'KeyE') e.activateSkill(p1, performance.now());
+      if (ev.code === 'KeyH') e.useMedkit(p1);
+      if (ev.code === 'KeyG') e.throwGrenade(p1, performance.now());
+      if (ev.code === 'ShiftRight' && p2) e.activateSkill(p2, performance.now());
     };
     const onUp = (ev: KeyboardEvent) => {
       keys.delete(ev.code);
@@ -112,7 +116,7 @@ export default function App() {
   const startNewGame = () => {
     setShowHelp(false);
     setShowShop(false);
-    engineRef.current.startMatch(selectedSkill, selectedMode);
+    engineRef.current.startMatch(selectedSkill, selectedMode, selectedMap);
     setHud(engineRef.current.getHudSnapshot(performance.now()));
   };
 
@@ -120,6 +124,12 @@ export default function App() {
     { id: 'SHIELD', title: 'Chrono Shield', desc: 'Blocks bullets (4s)' },
     { id: 'AURA', title: 'Alok Aura', desc: 'Heals + Speed (5s)' },
     { id: 'CAMO', title: 'Wukong Bush', desc: 'Stealth Camo (6s)' },
+  ];
+
+  const mapsList: Array<{ id: MapId; name: string; color: string }> = [
+    { id: 'ISLAND', name: 'Erangel Island', color: '#22c55e' },
+    { id: 'DESERT', name: 'Miramar Desert', color: '#f59e0b' },
+    { id: 'JUNGLE', name: 'Sanhok Jungle', color: '#10b981' },
   ];
 
   return (
@@ -137,79 +147,121 @@ export default function App() {
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.92)',
+            background: 'rgba(15, 23, 42, 0.93)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 20,
-            gap: 14,
+            padding: 16,
+            gap: 12,
+            overflowY: 'auto',
           }}
         >
-          <div style={{ fontSize: 13, color: '#38bdf8', fontWeight: 800, letterSpacing: 1.5 }}>
-            3D HUMAN COMBAT EDITION • COINS: {hud.coins}
+          <div style={{ fontSize: 12, color: '#38bdf8', fontWeight: 800, letterSpacing: 1.5 }}>
+            3D MULTIPLAYER & MULTI-MAP EDITION • COINS: {hud.coins}
           </div>
-          <h1 style={{ fontSize: 30, fontWeight: 900, textAlign: 'center' }}>
-            APEX ROYALE 3D HUMAN BATTLE
+          <h1 style={{ fontSize: 28, fontWeight: 900, textAlign: 'center' }}>
+            APEX ROYALE 3D ULTIMATE
           </h1>
 
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+          {/* Mode Selector */}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
               onClick={() => setSelectedMode('ROYALE')}
               style={{
-                padding: '10px 18px',
+                padding: '9px 14px',
                 borderRadius: 10,
                 cursor: 'pointer',
                 fontWeight: 800,
+                fontSize: 12,
                 border: selectedMode === 'ROYALE' ? '2px solid #22c55e' : '1px solid #334155',
                 background: selectedMode === 'ROYALE' ? '#14532d' : '#0f172a',
                 color: '#f8fafc',
               }}
             >
-              25-PLAYER BATTLE ROYALE
+              SOLO ROYALE (25P)
+            </button>
+            <button
+              onClick={() => setSelectedMode('DUO_2P')}
+              style={{
+                padding: '9px 14px',
+                borderRadius: 10,
+                cursor: 'pointer',
+                fontWeight: 800,
+                fontSize: 12,
+                border: selectedMode === 'DUO_2P' ? '2px solid #38bdf8' : '1px solid #334155',
+                background: selectedMode === 'DUO_2P' ? '#0c4a6e' : '#0f172a',
+                color: '#f8fafc',
+              }}
+            >
+              2-PLAYER CO-OP (LOCAL)
             </button>
             <button
               onClick={() => setSelectedMode('SQUAD_4V4')}
               style={{
-                padding: '10px 18px',
+                padding: '9px 14px',
                 borderRadius: 10,
                 cursor: 'pointer',
                 fontWeight: 800,
+                fontSize: 12,
                 border: selectedMode === 'SQUAD_4V4' ? '2px solid #ef4444' : '1px solid #334155',
                 background: selectedMode === 'SQUAD_4V4' ? '#7f1d1d' : '#0f172a',
                 color: '#f8fafc',
               }}
             >
-              4v4 SQUAD CLASH ARENA
+              4v4 SQUAD CLASH
             </button>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {/* Map Selector */}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+            {mapsList.map((m) => (
+              <button
+                key={m.id}
+                onClick={() => setSelectedMap(m.id)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: 8,
+                  cursor: 'pointer',
+                  fontWeight: 800,
+                  fontSize: 12,
+                  border: selectedMap === m.id ? `2px solid ${m.color}` : '1px solid #334155',
+                  background: selectedMap === m.id ? '#1e293b' : '#0f172a',
+                  color: selectedMap === m.id ? m.color : '#cbd5e1',
+                }}
+              >
+                MAP: {m.name}
+              </button>
+            ))}
+          </div>
+
+          {/* Skill Selector */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
             {skillsList.map((item) => (
               <button
                 key={item.id}
                 onClick={() => setSelectedSkill(item.id)}
                 style={{
-                  padding: '10px 14px',
+                  padding: '9px 13px',
                   borderRadius: 10,
                   cursor: 'pointer',
                   border: selectedSkill === item.id ? '2px solid #f59e0b' : '1px solid #334155',
                   background: selectedSkill === item.id ? '#1e293b' : '#0f172a',
                   color: '#f8fafc',
-                  minWidth: 135,
+                  minWidth: 130,
                 }}
               >
-                <div style={{ fontWeight: 800, fontSize: 14 }}>{item.title}</div>
-                <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>{item.desc}</div>
+                <div style={{ fontWeight: 800, fontSize: 13 }}>{item.title}</div>
+                <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{item.desc}</div>
               </button>
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 }}>
             <button
               onClick={startNewGame}
               style={{
-                padding: '14px 30px',
+                padding: '13px 28px',
                 fontSize: 16,
                 fontWeight: 900,
                 borderRadius: 12,
@@ -219,13 +271,13 @@ export default function App() {
                 cursor: 'pointer',
               }}
             >
-              START HUMAN BATTLE
+              PLAY NOW
             </button>
             <button
               onClick={() => setShowShop(true)}
               style={{
-                padding: '14px 20px',
-                fontSize: 15,
+                padding: '13px 18px',
+                fontSize: 14,
                 fontWeight: 800,
                 borderRadius: 12,
                 border: 'none',
@@ -239,8 +291,8 @@ export default function App() {
             <button
               onClick={() => setShowHelp(true)}
               style={{
-                padding: '14px 20px',
-                fontSize: 15,
+                padding: '13px 18px',
+                fontSize: 14,
                 fontWeight: 800,
                 borderRadius: 12,
                 border: '1px solid #475569',
@@ -269,7 +321,7 @@ export default function App() {
           }}
         >
           <div style={{ background: 'rgba(15,23,42,0.85)', padding: '6px 14px', borderRadius: 8, fontSize: 13 }}>
-            Jump near roads to grab a Jeep/Buggy or buildings for loot!
+            Jump near roads for vehicles or buildings for AKM, M249 LMG & RPG-7!
           </div>
           <button
             onClick={() => engineRef.current.dropFromPlane()}
@@ -305,7 +357,8 @@ export default function App() {
           >
             <div style={{ background: 'rgba(15,23,42,0.85)', padding: '8px 12px', borderRadius: 8, fontSize: 13 }}>
               <div style={{ fontWeight: 800, color: '#22c55e' }}>
-                HP: {hud.hp}/100 | ARMOR: {hud.armor}
+                P1 HP: {hud.hp}/100 | ARMOR: {hud.armor}
+                {hud.mode === 'DUO_2P' ? ` • P2 HP: ${hud.p2Hp}` : ''}
               </div>
               <div style={{ color: '#f59e0b', fontWeight: 700, marginTop: 2 }}>
                 {hud.inVehicle
@@ -753,7 +806,7 @@ export default function App() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ fontSize: 20, fontWeight: 900, color: '#f59e0b' }}>
-                HOW TO PLAY (3D HUMAN EDITION)
+                HOW TO PLAY (ULTIMATE 3D)
               </h2>
               <button
                 onClick={() => setShowHelp(false)}
@@ -772,16 +825,13 @@ export default function App() {
             </div>
             <div style={{ fontSize: 13, lineHeight: 1.55, color: '#e2e8f0' }}>
               <p>
-                <strong>1. Two Modes:</strong> Choose <strong>25-Player Battle Royale</strong> (parachute drop, loot, vehicles, shrinking zone) or <strong>4v4 Squad Clash Arena</strong> (instant 4 vs 4 human team gunfight).
+                <strong>1. 2-Player Local Co-op:</strong> Select <strong>2-PLAYER CO-OP</strong> in the lobby. Player 1 uses <strong>W A S D</strong> + Mouse Click (Skill: <strong>E</strong>). Player 2 uses <strong>Arrow Keys</strong> + <strong>Enter</strong> to shoot (Skill: <strong>Right Shift</strong>).
               </p>
               <p style={{ marginTop: 8 }}>
-                <strong>2. Drive Vehicles:</strong> Walk near a green Jeep or yellow Buggy and tap <strong>DRIVE [F]</strong> to drive fast and run over enemies.
+                <strong>2. 3 Maps & 7 Weapons:</strong> Battle across <strong>Erangel Island</strong>, <strong>Miramar Desert</strong>, and <strong>Sanhok Jungle</strong> with <strong>AKM Heavy</strong>, <strong>M249 100-Round LMG</strong>, <strong>AWM Sniper</strong>, and explosive <strong>RPG-7 Rockets</strong>.
               </p>
               <p style={{ marginTop: 8 }}>
-                <strong>3. Supply Airdrops and Skins:</strong> Loot red airdrop crates for an instant <strong>AWM Sniper + Lv3 Armor</strong>, and spend earned offline coins in the <strong>Skin Shop</strong>.
-              </p>
-              <p style={{ marginTop: 8 }}>
-                <strong>4. Controls:</strong> Mobile uses Left Stick (Move/Drive) + Right Stick (Aim/Fire). PC uses <strong>W A S D</strong>, Mouse Click, <strong>F</strong> (Drive), <strong>E</strong> (Skill), <strong>H</strong> (Med), <strong>G</strong> (Frag), <strong>R</strong> (Reload).
+                <strong>3. Vehicles & Airdrops:</strong> Press <strong>F</strong> near Jeeps/Buggies to drive, and loot red supply crates for RPG-7s and Lv3 Armor.
               </p>
             </div>
           </div>
