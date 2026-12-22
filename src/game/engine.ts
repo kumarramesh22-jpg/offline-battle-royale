@@ -1315,7 +1315,7 @@ export class BattleRoyaleEngine {
     for (const b of this.bullets) {
       const bMesh = new THREE.Mesh(
         new THREE.SphereGeometry(b.explosive ? 7 : 4, 6, 6),
-        new THREE.Mesh
+        
         new THREE.MeshBasicMaterial({ color: b.color })
       );
       bMesh.position.set(b.x, 24, b.y);
