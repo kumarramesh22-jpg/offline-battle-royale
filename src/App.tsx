@@ -6,9 +6,9 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<BattleRoyaleEngine>(new BattleRoyaleEngine());
   const [selectedSkill, setSelectedSkill] = useState<SkillType>('SHIELD');
+  const [showHelp, setShowHelp] = useState<boolean>(false);
   const [hud, setHud] = useState<HudSnapshot>(() => engineRef.current.getHudSnapshot(performance.now()));
 
-  // Keyboard support for laptop testing
   useEffect(() => {
     const keys = new Set<string>();
     const updateKeys = () => {
@@ -40,7 +40,6 @@ export default function App() {
     };
   }, []);
 
-  // Main 60 FPS game loop
   useEffect(() => {
     let animId = 0;
     let lastHudSync = 0;
@@ -99,6 +98,7 @@ export default function App() {
   };
 
   const startNewGame = () => {
+    setShowHelp(false);
     engineRef.current.startMatch(selectedSkill);
     setHud(engineRef.current.getHudSnapshot(performance.now()));
   };
@@ -117,14 +117,14 @@ export default function App() {
       {hud.phase === 'LOBBY' && (
         <div style={{
           position: 'absolute', inset: 0, background: 'rgba(15, 23, 42, 0.94)',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 18
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 16
         }}>
           <div style={{ fontSize: 13, color: '#38bdf8', fontWeight: 700, letterSpacing: 1.5 }}>
             100% OFFLINE BATTLE ROYALE • COINS: {hud.coins}
           </div>
           <h1 style={{ fontSize: 32, fontWeight: 900, textAlign: 'center' }}>APEX ROYALE OFFLINE</h1>
-          <p style={{ color: '#94a3b8', fontSize: 14, textAlign: 'center', maxWidth: 440 }}>
-            Select your Free Fire-style active character skill and drop against 24 AI bots.
+          <p style={{ color: '#94a3b8', fontSize: 14, textAlign: 'center', maxWidth: 460 }}>
+            Choose your Free Fire active skill, parachute onto the island, loot PUBG-style weapons, and defeat 24 AI bots.
           </p>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -149,15 +149,26 @@ export default function App() {
             ))}
           </div>
 
-          <button
-            onClick={startNewGame}
-            style={{
-              marginTop: 8, padding: '14px 36px', fontSize: 18, fontWeight: 900,
-              borderRadius: 12, border: 'none', background: '#f59e0b', color: '#0f172a', cursor: 'pointer'
-            }}
-          >
-            PLAY OFFLINE MATCH (25 PLAYERS)
-          </button>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
+            <button
+              onClick={startNewGame}
+              style={{
+                padding: '14px 32px', fontSize: 17, fontWeight: 900,
+                borderRadius: 12, border: 'none', background: '#f59e0b', color: '#0f172a', cursor: 'pointer'
+              }}
+            >
+              PLAY OFFLINE MATCH
+            </button>
+            <button
+              onClick={() => setShowHelp(true)}
+              style={{
+                padding: '14px 22px', fontSize: 15, fontWeight: 800,
+                borderRadius: 12, border: '1px solid #475569', background: '#1e293b', color: '#f8fafc', cursor: 'pointer'
+              }}
+            >
+              HOW TO PLAY
+            </button>
+          </div>
         </div>
       )}
 
@@ -167,8 +178,8 @@ export default function App() {
           position: 'absolute', bottom: 40, left: '50%', transform: 'translateX(-50%)',
           display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10
         }}>
-          <div style={{ background: 'rgba(15,23,42,0.8)', padding: '6px 14px', borderRadius: 8, fontSize: 13 }}>
-            Choose your landing spot on the island
+          <div style={{ background: 'rgba(15,23,42,0.85)', padding: '6px 14px', borderRadius: 8, fontSize: 13 }}>
+            Watch the cargo plane path & drop near buildings for fast loot!
           </div>
           <button
             onClick={() => engineRef.current.dropFromPlane()}
@@ -177,7 +188,7 @@ export default function App() {
               border: 'none', background: '#22c55e', color: '#052e16', cursor: 'pointer'
             }}
           >
-            PARACHUTE DROP NOW
+            PARACHUTE DROP NOW (SPACE)
           </button>
         </div>
       )}
@@ -185,19 +196,27 @@ export default function App() {
       {/* IN-GAME HUD */}
       {hud.phase === 'PLAYING' && (
         <>
-          {/* Top Status Bar */}
           <div style={{
             position: 'absolute', top: 12, left: 12, right: 12,
             display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', pointerEvents: 'none'
           }}>
-            <div style={{ background: 'rgba(15,23,42,0.8)', padding: '8px 12px', borderRadius: 8, fontSize: 13 }}>
+            <div style={{ background: 'rgba(15,23,42,0.85)', padding: '8px 12px', borderRadius: 8, fontSize: 13 }}>
               <div style={{ fontWeight: 800, color: '#22c55e' }}>HP: {hud.hp}/100 | ARMOR: {hud.armor}</div>
               <div style={{ color: '#f59e0b', fontWeight: 700, marginTop: 2 }}>
                 {hud.weaponName}: {hud.reloading ? 'RELOADING...' : `${hud.ammo}/${hud.maxAmmo}`}
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 8, pointerEvents: 'auto' }}>
+              <button
+                onClick={() => setShowHelp(true)}
+                style={{
+                  background: 'rgba(15,23,42,0.88)', color: '#38bdf8', border: '1px solid #334155',
+                  padding: '8px 12px', borderRadius: 8, fontWeight: 900, cursor: 'pointer'
+                }}
+              >
+                ? HELP
+              </button>
               <div style={{ background: 'rgba(15,23,42,0.85)', padding: '8px 14px', borderRadius: 8, textAlign: 'center' }}>
                 <div style={{ fontSize: 11, color: '#94a3b8' }}>ALIVE</div>
                 <div style={{ fontSize: 18, fontWeight: 900 }}>{hud.aliveCount}</div>
@@ -209,10 +228,10 @@ export default function App() {
             </div>
           </div>
 
-          {/* Kill Feed */}
-          <div style={{ position: 'absolute', top: 72, right: 12, fontSize: 11, color: '#cbd5e1', textAlign: 'right', pointerEvents: 'none' }}>
+          {/* Kill Feed (positioned below minimap) */}
+          <div style={{ position: 'absolute', top: 178, right: 12, fontSize: 11, color: '#cbd5e1', textAlign: 'right', pointerEvents: 'none' }}>
             {hud.killFeed.map((msg, idx) => (
-              <div key={idx} style={{ background: 'rgba(15,23,42,0.65)', padding: '3px 8px', borderRadius: 4, marginBottom: 3 }}>
+              <div key={idx} style={{ background: 'rgba(15,23,42,0.72)', padding: '3px 8px', borderRadius: 4, marginBottom: 3 }}>
                 {msg}
               </div>
             ))}
@@ -225,8 +244,8 @@ export default function App() {
             onTouchEnd={() => resetStick('LEFT')}
             style={{
               position: 'absolute', bottom: 24, left: 24, width: 110, height: 110,
-              borderRadius: '50%', background: 'rgba(255,255,255,0.1)', border: '2px solid rgba(255,255,255,0.25)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#94a3b8'
+              borderRadius: '50%', background: 'rgba(255,255,255,0.12)', border: '2px solid rgba(255,255,255,0.3)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#e2e8f0'
             }}
           >
             MOVE
@@ -239,8 +258,8 @@ export default function App() {
             onTouchEnd={() => resetStick('RIGHT')}
             style={{
               position: 'absolute', bottom: 24, right: 24, width: 110, height: 110,
-              borderRadius: '50%', background: 'rgba(239,68,68,0.16)', border: '2px solid rgba(239,68,68,0.45)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#fca5a5'
+              borderRadius: '50%', background: 'rgba(239,68,68,0.18)', border: '2px solid rgba(239,68,68,0.5)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#fecaca'
             }}
           >
             AIM / FIRE
@@ -249,7 +268,7 @@ export default function App() {
           {/* Action Buttons */}
           <div style={{
             position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-            display: 'flex', gap: 8
+            display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center'
           }}>
             <button
               onClick={() => {
@@ -261,7 +280,7 @@ export default function App() {
                 background: hud.skillReadyIn > 0 ? '#334155' : '#38bdf8', color: hud.skillReadyIn > 0 ? '#94a3b8' : '#0f172a'
               }}
             >
-              {hud.skillReadyIn > 0 ? `SKILL (${hud.skillReadyIn}s)` : hud.skill}
+              {hud.skillReadyIn > 0 ? `SKILL (${hud.skillReadyIn}s)` : `${hud.skill} [E]`}
             </button>
             <button
               onClick={() => {
@@ -270,7 +289,7 @@ export default function App() {
               }}
               style={{ padding: '10px 12px', borderRadius: 10, border: 'none', fontWeight: 800, fontSize: 12, background: '#10b981', color: '#052e16' }}
             >
-              MED ({hud.medkits})
+              MED ({hud.medkits}) [H]
             </button>
             <button
               onClick={() => {
@@ -279,7 +298,7 @@ export default function App() {
               }}
               style={{ padding: '10px 12px', borderRadius: 10, border: 'none', fontWeight: 800, fontSize: 12, background: '#f97316', color: '#fff' }}
             >
-              FRAG ({hud.grenades})
+              FRAG ({hud.grenades}) [G]
             </button>
             <button
               onClick={() => {
@@ -288,41 +307,6 @@ export default function App() {
               }}
               style={{ padding: '10px 12px', borderRadius: 10, border: 'none', fontWeight: 800, fontSize: 12, background: '#e2e8f0', color: '#0f172a' }}
             >
-              RELOAD
+              RELOAD [R]
             </button>
-            <button
-              onClick={() => (engineRef.current.scopeZoom = !engineRef.current.scopeZoom)}
-              style={{ padding: '10px 12px', borderRadius: 10, border: 'none', fontWeight: 800, fontSize: 12, background: '#a855f7', color: '#fff' }}
-            >
-              4X SCOPE
-            </button>
-          </div>
-        </>
-      )}
-
-      {/* GAME OVER SCREEN */}
-      {hud.phase === 'GAMEOVER' && (
-        <div style={{
-          position: 'absolute', inset: 0, background: 'rgba(15, 23, 42, 0.92)',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14
-        }}>
-          <h2 style={{ fontSize: 34, fontWeight: 900, color: hud.rank === 1 ? '#f59e0b' : '#ef4444' }}>
-            {hud.rank === 1 ? 'BOOYAH! WINNER WINNER!' : `RANK #${hud.rank} / ${hud.totalCount}`}
-          </h2>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>
-            Kills: {hud.kills} • Total Offline Coins: {hud.coins}
-          </div>
-          <button
-            onClick={startNewGame}
-            style={{
-              marginTop: 10, padding: '14px 32px', fontSize: 16, fontWeight: 900,
-              borderRadius: 12, border: 'none', background: '#22c55e', color: '#052e16', cursor: 'pointer'
-            }}
-          >
-            PLAY AGAIN
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
+            
