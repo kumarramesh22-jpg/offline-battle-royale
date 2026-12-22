@@ -1,5 +1,6 @@
 export type SkillType = 'SHIELD' | 'AURA' | 'CAMO';
 export type WeaponType = 'AR' | 'SMG' | 'SNIPER' | 'SHOTGUN';
+export type SkinId = 'DEFAULT' | 'GOLD' | 'DRAGON' | 'NEON';
 
 export interface WeaponSpec {
   type: WeaponType;
@@ -13,6 +14,26 @@ export interface WeaponSpec {
   reloadMs: number;
   range: number;
   color: string;
+}
+
+export interface Vehicle {
+  id: string;
+  kind: 'JEEP' | 'BUGGY';
+  x: number;
+  y: number;
+  angle: number;
+  speed: number;
+  hp: number;
+  maxHp: number;
+  driverId: string | null;
+}
+
+export interface SupplyDrop {
+  id: string;
+  x: number;
+  y: number;
+  altitude: number;
+  opened: boolean;
 }
 
 export interface Combatant {
@@ -40,6 +61,7 @@ export interface Combatant {
   kills: number;
   alive: boolean;
   color: string;
+  inVehicleId: string | null;
   aiTargetId?: string;
   aiMoveAngle?: number;
   aiNextDecisionAt?: number;
@@ -55,6 +77,7 @@ export interface Bullet {
   damage: number;
   life: number;
   color: string;
+  isHeadshot?: boolean;
 }
 
 export interface Grenade {
@@ -106,4 +129,9 @@ export interface HudSnapshot {
   zoneRadius: number;
   killFeed: string[];
   coins: number;
+  inVehicle: boolean;
+  nearVehicle: boolean;
+  bannerText: string;
+  unlockedSkins: SkinId[];
+  equippedSkin: SkinId;
 }
