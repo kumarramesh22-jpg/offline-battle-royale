@@ -1,8 +1,8 @@
 export type SkillType = 'SHIELD' | 'AURA' | 'CAMO';
-export type WeaponType = 'AR' | 'SMG' | 'SNIPER' | 'SHOTGUN' | 'AK47' | 'LMG';
+export type WeaponType = 'AR' | 'SMG' | 'SNIPER' | 'SHOTGUN' | 'AKM' | 'LMG' | 'RPG';
 export type SkinId = 'DEFAULT' | 'GOLD' | 'DRAGON' | 'NEON';
-export type GameMode = 'ROYALE' | 'SQUAD_4V4';
-export type MapId = 'ISLAND' | 'DESERT' | 'SNOW';
+export type GameMode = 'ROYALE' | 'SQUAD_4V4' | 'DUO_2P';
+export type MapId = 'ISLAND' | 'DESERT' | 'JUNGLE';
 
 export interface WeaponSpec {
   type: WeaponType;
@@ -16,6 +16,7 @@ export interface WeaponSpec {
   reloadMs: number;
   range: number;
   color: string;
+  explosive?: boolean;
 }
 
 export interface Vehicle {
@@ -43,7 +44,7 @@ export interface Combatant {
   name: string;
   team: 'BLUE' | 'RED' | 'SOLO';
   isPlayer: boolean;
-  isRemoteHuman?: boolean;
+  playerIndex?: 1 | 2;
   x: number;
   y: number;
   vx: number;
@@ -53,8 +54,6 @@ export interface Combatant {
   maxHp: number;
   armor: number;
   maxArmor: number;
-  slots: [WeaponSpec, WeaponSpec];
-  activeSlot: 0 | 1;
   weapon: WeaponSpec;
   ammo: number;
   reloadingUntil: number;
@@ -85,6 +84,7 @@ export interface Bullet {
   life: number;
   color: string;
   isHeadshot?: boolean;
+  explosive?: boolean;
 }
 
 export interface Grenade {
@@ -123,8 +123,8 @@ export interface HudSnapshot {
   hp: number;
   maxHp: number;
   armor: number;
+  p2Hp: number;
   weaponName: string;
-  secondaryWeaponName: string;
   ammo: number;
   maxAmmo: number;
   reloading: boolean;
@@ -147,7 +147,4 @@ export interface HudSnapshot {
   bannerText: string;
   unlockedSkins: SkinId[];
   equippedSkin: SkinId;
-  roomCode: string;
-  mpStatus: string;
-  connectedFriends: number;
 }
